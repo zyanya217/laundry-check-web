@@ -6,6 +6,12 @@ export interface HangWindow {
   endIdx: number
   /** Which day the clothes come in, relative to now. */
   collectDay: 'today' | 'tomorrow' | 'dat'
+  /** Day number the window was scheduled to start on; differs from startIdx's day once hours have passed. */
+  startDay: number
+  /** startDay relative to today: -1 is a window that began yesterday and is still running. */
+  dayOffset: number
+  /** Hours from startIdx to endIdx inclusive, whether or not the forecast covers them. */
+  expectedHours: number
   /** True when the chosen start hour had already passed and the window begins at the next full hour. */
   startMoved: boolean
 }
@@ -18,20 +24,26 @@ export function mergeRows(primary: HourlyRow[], fallback: HourlyRow[]): HourlyRo
 }
 
 /**
- * Hours from the start of hanging up to (and including) the collect hour.
- * `dayOffset` moves the window forward by whole days (0 is tonight, 1 is tomorrow night, ...).
+ * Hours from the start of hanging up to (and including) the collect hour. A collect hour at or before
+ * the start hour means the next day. The first window is the earliest one that has not finished yet,
+ * which may be one that began yesterday. `daysAhead` moves it forward by whole days.
  */
 export function buildWindow(
   rows: HourlyRow[],
   nowIdx: number,
   startHour: number,
   collectHour: number,
-  dayOffset = 0,
+  daysAhead = 0,
 ): HangWindow {
-  const wanted = Math.floor(nowIdx / 24) * 24 + dayOffset * 24 + startHour
+  const today = Math.floor(nowIdx / 24)
+  const length = ((collectHour - startHour) % 24 + 24) % 24 || 24
+  let first = (today - 1) * 24 + startHour
+  while (first + length <= nowIdx) first += 24
+
+  const wanted = first + daysAhead * 24
   const startIdx = Math.max(wanted, nowIdx + 1)
-  let endIdx = Math.floor(startIdx / 24) * 24 + collectHour
-  if (endIdx <= startIdx) endIdx += 24
+  const endIdx = wanted + length
+  const startDay = Math.floor(wanted / 24)
 
   const byIdx = new Map(rows.map((r) => [r.idx, r]))
   const inWindow: HourlyRow[] = []
@@ -40,12 +52,23 @@ export function buildWindow(
     if (r) inWindow.push(r)
   }
 
-  const dayDiff = Math.floor(endIdx / 24) - Math.floor(nowIdx / 24)
+  const dayDiff = Math.floor(endIdx / 24) - today
   return {
     rows: inWindow,
     startIdx,
     endIdx,
     collectDay: dayDiff <= 0 ? 'today' : dayDiff === 1 ? 'tomorrow' : 'dat',
+    startDay,
+    dayOffset: startDay - today,
+    expectedHours: endIdx - startIdx + 1,
     startMoved: startIdx > wanted,
   }
+}
+
+/** Every hour of the window in order, with null where the forecast has no data. */
+export function hourlySlots(w: HangWindow): (HourlyRow | null)[] {
+  const byIdx = new Map(w.rows.map((r) => [r.idx, r]))
+  const slots: (HourlyRow | null)[] = []
+  for (let i = w.startIdx; i <= w.endIdx; i++) slots.push(byIdx.get(i) ?? null)
+  return slots
 }
