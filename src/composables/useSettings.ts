@@ -11,7 +11,6 @@ export interface Settings {
   district: string
   startHour: number
   collectHour: number
-  covered: boolean
 }
 
 const KEY = 'laundry.settings.v2'
@@ -23,7 +22,6 @@ const defaults: Settings = {
   district: DEFAULT_DISTRICT,
   startHour: 21,
   collectHour: 8,
-  covered: false,
 }
 
 function load(): Settings {
@@ -38,7 +36,6 @@ function load(): Settings {
     }
     if (Number.isInteger(raw.startHour)) s.startHour = raw.startHour
     if (Number.isInteger(raw.collectHour)) s.collectHour = raw.collectHour
-    if (typeof raw.covered === 'boolean') s.covered = raw.covered
   } catch {
     // unreadable or blocked storage: keep the defaults
   }

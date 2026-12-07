@@ -25,7 +25,6 @@ export function evaluateWeek(
   nowIdx: number,
   startHour: number,
   collectHour: number,
-  covered: boolean,
 ): DayPick[] {
   const picks: DayPick[] = []
   for (let ahead = 0; ahead < WEEK_DAYS; ahead++) {
@@ -34,7 +33,7 @@ export function evaluateWeek(
     picks.push({
       offset: w.dayOffset,
       dayNumber: w.startDay,
-      analysis: has ? analyze(w.rows, covered, w.expectedHours) : null,
+      analysis: has ? analyze(w.rows, w.expectedHours) : null,
       maxPop: has ? Math.max(...w.rows.map((r) => r.pop)) : 0,
     })
   }

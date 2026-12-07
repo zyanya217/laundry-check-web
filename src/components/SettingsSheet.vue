@@ -145,24 +145,6 @@ const segGroup = 'flex rounded-full bg-surface-2 p-[3px]'
         </div>
       </div>
 
-      <label for="covered-check" class="flex min-h-12 cursor-pointer items-center justify-between gap-3.5">
-        <span>
-          {{ t('covered') }}
-          <small class="block text-xs text-muted">{{ t('covered_hint') }}</small>
-        </span>
-        <span class="relative flex-none">
-          <input id="covered-check" v-model="settings.covered" type="checkbox" role="switch" class="peer sr-only" />
-          <span
-            class="block h-[30px] w-[52px] rounded-full border border-line bg-surface-2 transition-colors peer-checked:border-accent peer-checked:bg-accent peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent"
-            aria-hidden="true"
-          />
-          <span
-            class="absolute top-[3px] left-[3px] size-6 rounded-full bg-white shadow-sm transition-transform peer-checked:translate-x-[22px]"
-            aria-hidden="true"
-          />
-        </span>
-      </label>
-
       <div class="flex flex-col gap-1.5">
         <span class="text-xs text-muted">{{ t('lang') }}</span>
         <div :class="segGroup" role="group">

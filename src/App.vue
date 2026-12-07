@@ -27,7 +27,7 @@ const win = computed(() =>
   buildWindow(forecast.rows.value, taipeiNowIdx(new Date(tick.value)), settings.startHour, settings.collectHour),
 )
 const analysis = computed(() =>
-  win.value.rows.length > 0 ? analyze(win.value.rows, settings.covered, win.value.expectedHours) : null,
+  win.value.rows.length > 0 ? analyze(win.value.rows, win.value.expectedHours) : null,
 )
 
 // The short-range forecast is more precise, so it wins wherever it overlaps the one-week forecast.
@@ -37,7 +37,6 @@ const weekPicks = computed(() =>
     taipeiNowIdx(new Date(tick.value)),
     settings.startHour,
     settings.collectHour,
-    settings.covered,
   ),
 )
 // Only days with a forecast are shown, so there are three or four equal columns and never an empty one.
