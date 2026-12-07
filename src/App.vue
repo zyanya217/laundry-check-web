@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import BestDays from './components/BestDays.vue'
 import HourlyChart from './components/HourlyChart.vue'
+import PreviewNotice from './components/PreviewNotice.vue'
 import SettingsSheet from './components/SettingsSheet.vue'
 import VerdictCard from './components/VerdictCard.vue'
 import { t } from './composables/useI18n'
@@ -23,8 +24,20 @@ let timer = 0
 onMounted(() => (timer = window.setInterval(() => (tick.value = Date.now()), 60_000)))
 onBeforeUnmount(() => window.clearInterval(timer))
 
+// Hours picked on the main screen are only a preview: they are not saved, so the defaults come back on reload.
+const preview = reactive<{ start: number | null; collect: number | null }>({ start: null, collect: null })
+const startHour = computed(() => preview.start ?? settings.startHour)
+const collectHour = computed(() => preview.collect ?? settings.collectHour)
+const previewing = computed(() => startHour.value !== settings.startHour || collectHour.value !== settings.collectHour)
+function resetPreview(): void {
+  preview.start = null
+  preview.collect = null
+}
+// Changing a default in the settings sheet ends the preview.
+watch(() => [settings.startHour, settings.collectHour], resetPreview)
+
 const win = computed(() =>
-  buildWindow(forecast.rows.value, taipeiNowIdx(new Date(tick.value)), settings.startHour, settings.collectHour),
+  buildWindow(forecast.rows.value, taipeiNowIdx(new Date(tick.value)), startHour.value, collectHour.value),
 )
 const analysis = computed(() =>
   win.value.rows.length > 0 ? analyze(win.value.rows, win.value.expectedHours) : null,
@@ -35,8 +48,8 @@ const weekPicks = computed(() =>
   evaluateWeek(
     mergeRows(forecast.rows.value, forecast.weekRows.value),
     taipeiNowIdx(new Date(tick.value)),
-    settings.startHour,
-    settings.collectHour,
+    startHour.value,
+    collectHour.value,
   ),
 )
 // Only days with a forecast are shown, so there are three or four equal columns and never an empty one.
@@ -111,6 +124,8 @@ const updated = computed(() => (forecast.fetchedAt.value ? taipeiClock(forecast.
 
     <section v-else-if="!analysis" class="rounded-[22px] bg-mid-bg px-5 py-5 text-mid">
       <h1 class="text-2xl leading-tight font-bold">{{ t('no_data') }}</h1>
+      <!-- The time pickers are gone with the verdict, so the way back has to stay. -->
+      <PreviewNotice v-if="previewing" @reset="resetPreview" />
     </section>
 
     <div v-else class="flex flex-col gap-[18px] transition-opacity" :class="loading ? 'opacity-55' : ''">
@@ -120,6 +135,12 @@ const updated = computed(() => (forecast.fetchedAt.value ? taipeiClock(forecast.
         :collect-day="win.collectDay"
         :start-note="startNote"
         :estimated="win.rows.length < win.expectedHours"
+        :start-hour="startHour"
+        :collect-hour="collectHour"
+        :previewing="previewing"
+        @start="(h) => (preview.start = h)"
+        @collect="(h) => (preview.collect = h)"
+        @reset="resetPreview"
       />
       <template v-if="hasWeek">
         <hr class="border-line" />

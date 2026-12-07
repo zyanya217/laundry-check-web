@@ -2,8 +2,8 @@
 import { computed } from 'vue'
 import { DRY_HALF, DRY_OK, type Analysis, type Dryness, type Level } from '../lib/analyze'
 import { hh } from '../lib/time'
-import { settings } from '../composables/useSettings'
 import { t } from '../composables/useI18n'
+import PreviewNotice from './PreviewNotice.vue'
 
 const props = defineProps<{
   analysis: Analysis
@@ -12,14 +12,19 @@ const props = defineProps<{
   startNote: string | null
   /** Some hours of the window have no forecast, so the verdict is partly estimated. */
   estimated: boolean
+  startHour: number
+  collectHour: number
+  /** The hours on screen differ from the saved defaults. */
+  previewing: boolean
 }>()
+const emit = defineEmits<{ start: [hour: number]; collect: [hour: number]; reset: [] }>()
 
 // Full class strings so Tailwind can see them.
 const titleTone: Record<Level, string> = { ok: 'text-ok', mid: 'text-mid', bad: 'text-bad' }
 const fillTone: Record<Dryness, string> = { dry: 'bg-ok', half: 'bg-mid', wet: 'bg-bad' }
 const labelTone: Record<Dryness, string> = { dry: 'text-ok', half: 'text-mid', wet: 'text-bad' }
 
-const startHours = Array.from({ length: 24 }, (_, i) => i)
+const hours = Array.from({ length: 24 }, (_, i) => i)
 
 const reason = computed(() => {
   const a = props.analysis
@@ -50,22 +55,37 @@ const fill = computed(() => Math.max(6, Math.min(100, (props.analysis.score / SC
     </h1>
     <p class="mt-2 text-[16px] text-pretty">{{ reason }}</p>
 
-    <div class="mt-2 flex items-center gap-3">
-      <label class="relative inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full bg-surface-2 pr-8 pl-3">
+    <div class="mt-2 flex flex-wrap items-center gap-2">
+      <label class="relative inline-flex min-h-11 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full bg-surface-2 pr-8 pl-3">
         <span class="text-xs text-muted">{{ t('start_label') }}</span>
-        <select v-model.number="settings.startHour" class="min-h-11 cursor-pointer appearance-none bg-transparent font-mono text-[17px] font-medium">
-          <option v-for="h in startHours" :key="h" :value="h">{{ hh(h) }}</option>
+        <select
+          :value="startHour"
+          class="min-h-11 cursor-pointer appearance-none bg-transparent font-mono text-[17px] font-medium"
+          @change="emit('start', Number(($event.target as HTMLSelectElement).value))"
+        >
+          <option v-for="h in hours" :key="h" :value="h">{{ hh(h) }}</option>
         </select>
         <svg class="pointer-events-none absolute right-3" width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M5 8l5 5 5-5" />
         </svg>
       </label>
       <span class="flex-1 border-t-[1.5px] border-dashed border-muted/60" aria-hidden="true" />
-      <span class="inline-flex items-baseline gap-1.5 whitespace-nowrap">
+      <label class="relative inline-flex min-h-11 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full bg-surface-2 pr-8 pl-3">
         <span class="text-xs text-muted">{{ t('collect_label') }}</span>
-        <span class="font-mono text-[17px] font-medium">{{ t(collectDay) }} {{ hh(settings.collectHour) }}</span>
-      </span>
+        <span class="font-mono text-[17px] font-medium">{{ t(collectDay) }}</span>
+        <select
+          :value="collectHour"
+          class="min-h-11 cursor-pointer appearance-none bg-transparent font-mono text-[17px] font-medium"
+          @change="emit('collect', Number(($event.target as HTMLSelectElement).value))"
+        >
+          <option v-for="h in hours" :key="h" :value="h">{{ hh(h) }}</option>
+        </select>
+        <svg class="pointer-events-none absolute right-3" width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M5 8l5 5 5-5" />
+        </svg>
+      </label>
     </div>
+    <PreviewNotice v-if="previewing" @reset="emit('reset')" />
     <p v-if="startNote" class="mt-1 text-xs text-muted">{{ startNote }}</p>
 
     <div class="mt-2.5">
