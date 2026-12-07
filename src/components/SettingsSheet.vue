@@ -73,8 +73,8 @@ const themes: { v: ThemeChoice; key: MsgKey }[] = [
   { v: 'light', key: 'th_light' },
   { v: 'dark', key: 'th_dark' },
 ]
-const startHours = Array.from({ length: 7 }, (_, i) => 17 + i)
-const collectHours = Array.from({ length: 6 }, (_, i) => 5 + i)
+const startHours = Array.from({ length: 24 }, (_, i) => i)
+const collectHours = Array.from({ length: 24 }, (_, i) => i)
 
 const field = 'min-h-[46px] w-full rounded-[14px] border-0 bg-surface-2 px-3.5'
 const segBtn =

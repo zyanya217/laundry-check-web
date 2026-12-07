@@ -115,13 +115,19 @@ const updated = computed(() => (forecast.fetchedAt.value ? taipeiClock(forecast.
     </section>
 
     <div v-else class="flex flex-col gap-[18px] transition-opacity" :class="loading ? 'opacity-55' : ''">
-      <VerdictCard :analysis="analysis" :date-label="dateLabel" :collect-day="win.collectDay" :start-note="startNote" />
+      <VerdictCard
+        :analysis="analysis"
+        :date-label="dateLabel"
+        :collect-day="win.collectDay"
+        :start-note="startNote"
+        :estimated="win.rows.length < win.expectedHours"
+      />
       <template v-if="hasWeek">
         <hr class="border-line" />
         <BestDays :picks="shownPicks" :best="bestDay" />
       </template>
       <hr class="border-line" />
-      <HourlyChart :rows="win.rows" :label="chartLabel" />
+      <HourlyChart :window="win" :label="chartLabel" />
     </div>
 
     <footer class="flex flex-wrap justify-between gap-x-3.5 gap-y-1 text-xs text-muted">

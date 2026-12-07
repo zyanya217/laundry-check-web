@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import type { HourlyRow } from '../../server/cwa'
 import { pad, wallHour } from '../lib/time'
+import { hourlySlots, type HangWindow } from '../lib/window'
 import { t } from '../composables/useI18n'
 
-const props = defineProps<{ rows: HourlyRow[]; label: string }>()
+const props = defineProps<{ window: HangWindow; label: string }>()
 
 // Drawing area inside the 360 x 92 viewBox: the plot, then the hour labels.
 const W = 360
@@ -14,15 +14,17 @@ const TOP = 10
 const BOT = 70
 const y = (v: number) => BOT - ((BOT - TOP) * v) / 100
 
-const step = computed(() => (W - L - R) / props.rows.length)
+// Every hour of the window gets a column; hours without forecast data stay empty.
+const slots = computed(() => hourlySlots(props.window))
+const step = computed(() => (W - L - R) / slots.value.length)
 const cols = computed(() =>
-  props.rows.map((r, i) => {
+  slots.value.map((r, i) => {
     const cx = L + step.value * (i + 0.5)
-    const last = i === props.rows.length - 1
-    const hour = wallHour(r.idx)
-    const bh = ((BOT - TOP) * r.pop) / 100
+    const last = i === slots.value.length - 1
+    const hour = wallHour(props.window.startIdx + i)
+    const bh = r ? ((BOT - TOP) * r.pop) / 100 : 0
     return {
-      key: r.idx,
+      key: props.window.startIdx + i,
       cx,
       hour: pad(hour),
       last,
@@ -30,11 +32,27 @@ const cols = computed(() =>
       midnight: i > 0 && hour === 0,
       barY: BOT - bh,
       barH: bh,
-      rhY: y(Math.min(100, r.rh)),
+      rhY: r ? y(Math.min(100, r.rh)) : null,
     }
   }),
 )
-const line = computed(() => cols.value.map((c) => `${c.cx.toFixed(1)},${c.rhY.toFixed(1)}`).join(' '))
+// Humidity is drawn as separate runs, broken where an hour has no data. A run of one hour is a dot.
+const runs = computed(() => {
+  const out: { x: number; y: number }[][] = []
+  let cur: { x: number; y: number }[] = []
+  for (const c of cols.value) {
+    if (c.rhY === null) {
+      if (cur.length) out.push(cur)
+      cur = []
+    } else cur.push({ x: c.cx, y: c.rhY })
+  }
+  if (cur.length) out.push(cur)
+  return out
+})
+const lines = computed(() =>
+  runs.value.filter((r) => r.length > 1).map((r) => r.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ')),
+)
+const dots = computed(() => runs.value.filter((r) => r.length === 1).map((r) => r[0]))
 </script>
 
 <template>
@@ -55,7 +73,7 @@ const line = computed(() => cols.value.map((c) => `${c.cx.toFixed(1)},${c.rhY.to
 
       <g v-for="c in cols" :key="c.key">
         <line v-if="c.midnight" :x1="c.cx - step / 2" :x2="c.cx - step / 2" :y1="TOP" :y2="BOT + 4" class="stroke-muted" stroke-width="1" stroke-dasharray="3 3" opacity="0.6" />
-        <rect :x="c.cx - 3" :y="c.barY" width="6" :height="c.barH" rx="3" class="fill-fg" />
+        <rect v-if="c.barH > 0" :x="c.cx - 3" :y="c.barY" width="6" :height="c.barH" rx="3" class="fill-fg" />
         <text
           v-if="c.showHour"
           :x="c.cx"
@@ -66,7 +84,8 @@ const line = computed(() => cols.value.map((c) => `${c.cx.toFixed(1)},${c.rhY.to
         >{{ c.hour }}</text>
       </g>
 
-      <polyline :points="line" fill="none" class="stroke-mid" stroke-width="1.6" stroke-dasharray="4 3" stroke-linejoin="round" stroke-linecap="round" />
+      <polyline v-for="(pts, i) in lines" :key="i" :points="pts" fill="none" class="stroke-mid" stroke-width="1.6" stroke-dasharray="4 3" stroke-linejoin="round" stroke-linecap="round" />
+      <circle v-for="(d, i) in dots" :key="'d' + i" :cx="d.x" :cy="d.y" r="1.5" class="fill-mid" />
     </svg>
   </section>
 </template>

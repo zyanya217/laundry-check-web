@@ -10,6 +10,8 @@ const props = defineProps<{
   dateLabel: string
   collectDay: 'today' | 'tomorrow' | 'dat'
   startNote: string | null
+  /** Some hours of the window have no forecast, so the verdict is partly estimated. */
+  estimated: boolean
 }>()
 
 // Full class strings so Tailwind can see them.
@@ -17,11 +19,12 @@ const titleTone: Record<Level, string> = { ok: 'text-ok', mid: 'text-mid', bad: 
 const fillTone: Record<Dryness, string> = { dry: 'bg-ok', half: 'bg-mid', wet: 'bg-bad' }
 const labelTone: Record<Dryness, string> = { dry: 'text-ok', half: 'text-mid', wet: 'text-bad' }
 
-const startHours = Array.from({ length: 7 }, (_, i) => 17 + i)
+const startHours = Array.from({ length: 24 }, (_, i) => i)
 
 const reason = computed(() => {
   const a = props.analysis
-  return t(a.reason, {
+  // Estimated texts leave out the rain hours, which may fall in the hours without data.
+  return t(props.estimated ? (`est_${a.reason}` as 'est_ok_dry') : a.reason, {
     a: a.rainFrom === null ? '' : hh(a.rainFrom),
     b: a.rainTo === null ? '' : hh(a.rainTo),
     p: Math.round(a.rainPop),
