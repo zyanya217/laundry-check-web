@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { HourlyRow } from '../../server/cwa'
+import { evaporation } from './analyze'
 import { bestOffset, evaluateWeek, judgedPicks } from './week'
 
 // idx 480 is a Taipei midnight; "now" is 13:00 on that day.
@@ -25,17 +26,17 @@ describe('evaluateWeek', () => {
     expect(picks[1].dayNumber - picks[0].dayNumber).toBe(1)
   })
 
-  it('leaves a day without enough forecast unjudged', () => {
+  it('judges partial days and leaves days without any hours unjudged', () => {
     const picks = evaluateWeek(week(['clear', 'clear', 'clear']), NOW, 21, 8, false)
     expect(picks[0].analysis).not.toBeNull()
     expect(picks[1].analysis).not.toBeNull()
-    expect(picks[2].analysis).toBeNull()
+    expect(picks[2].analysis).not.toBeNull()
     expect(picks[3].analysis).toBeNull()
   })
 
-  it('shows only the days that have a forecast, three or four of them', () => {
-    expect(judgedPicks(evaluateWeek(week(['clear', 'clear', 'clear']), NOW, 21, 8, false))).toHaveLength(2)
-    expect(judgedPicks(evaluateWeek(week(Array(4).fill('clear')), NOW, 21, 8, false))).toHaveLength(3)
+  it('shows only the days that have a forecast', () => {
+    expect(judgedPicks(evaluateWeek(week(['clear', 'clear', 'clear']), NOW, 21, 8, false))).toHaveLength(3)
+    expect(judgedPicks(evaluateWeek(week(Array(4).fill('clear')), NOW, 21, 8, false))).toHaveLength(4)
     expect(judgedPicks(evaluateWeek(week(Array(5).fill('clear')), NOW, 21, 8, false))).toHaveLength(4)
     expect(judgedPicks([])).toEqual([])
   })
@@ -64,18 +65,26 @@ describe('bestOffset', () => {
     expect(bestOffset(picks)).toBe(0)
   })
 
-  it('recommends nothing when every judged evening is bad', () => {
+  it('still picks the best available evening when every evening is bad', () => {
     const picks = evaluateWeek(week(Array(9).fill('rain')), NOW, 21, 8, false)
-    expect(bestOffset(picks)).toBeNull()
+    expect(bestOffset(picks)).toBe(0)
   })
 
   it('recommends nothing when no evening could be judged', () => {
     expect(bestOffset(evaluateWeek([], NOW, 21, 8, false))).toBeNull()
   })
 
-  it('a roof can turn a bad week into a recommendable one', () => {
+  it('a roof can turn a bad week into a borderline one', () => {
     const rows = week(Array(9).fill('rain')).map((r) => ({ ...r, pop: 80 }))
-    expect(bestOffset(evaluateWeek(rows, NOW, 21, 8, false))).toBeNull()
-    expect(bestOffset(evaluateWeek(rows, NOW, 21, 8, true))).not.toBeNull()
+    expect(evaluateWeek(rows, NOW, 21, 8, false).every((p) => p.analysis?.level === 'bad')).toBe(true)
+    expect(evaluateWeek(rows, NOW, 21, 8, true).every((p) => p.analysis?.level === 'mid')).toBe(true)
+  })
+
+  it('a single hour can win, and empty days do not appear', () => {
+    const rows = [hourRow(MIDNIGHT + 21, 'humid'), hourRow(MIDNIGHT + 2 * 24 + 21, 'clear')]
+    const picks = judgedPicks(evaluateWeek(rows, NOW, 21, 8, false))
+    expect(picks.map((p) => p.offset)).toEqual([0, 2])
+    expect(bestOffset(picks)).toBe(2)
+    expect(picks[1].analysis?.score).toBeCloseTo(evaporation(rows[1], false) * 12, 10)
   })
 })

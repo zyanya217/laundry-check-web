@@ -34,14 +34,19 @@ export function evaporation(r: HourlyRow, covered: boolean): number {
   return e
 }
 
-export function analyze(rows: HourlyRow[], covered: boolean): Analysis {
+/**
+ * `expectedHours` is the length of the whole window. When the forecast covers fewer hours, the missing ones
+ * are estimated from the mean drying power of the hours that are there; rain only counts what is forecast.
+ */
+export function analyze(rows: HourlyRow[], covered: boolean, expectedHours = rows.length): Analysis {
   const cf = covered ? COVER_FACTOR : 1
   const maxPop = Math.max(...rows.map((r) => r.pop))
   const effPop = maxPop * cf
   const rain: Level = effPop >= POP_BAD ? 'bad' : effPop >= POP_MID ? 'mid' : 'ok'
 
   const wet = rows.filter((r) => r.pop >= POP_MID)
-  const score = rows.reduce((sum, r) => sum + evaporation(r, covered), 0)
+  const observed = rows.reduce((sum, r) => sum + evaporation(r, covered), 0)
+  const score = expectedHours === rows.length ? observed : (observed / rows.length) * expectedHours
   const dry: Dryness = score >= DRY_OK ? 'dry' : score >= DRY_HALF ? 'half' : 'wet'
 
   let level: Level = 'ok'

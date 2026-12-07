@@ -22,6 +22,7 @@ const locale = computed(() => (settings.lang === 'zh' ? 'zh-TW' : 'en'))
 
 // The day number counts wall-clock days, so formatting it in UTC prints the Taipei date.
 function dayName(p: DayPick): string {
+  if (p.offset === -1) return t('yesterday')
   if (p.offset === 0) return t('today')
   if (p.offset === 1) return t('tomorrow')
   return new Intl.DateTimeFormat(locale.value, { weekday: 'short', timeZone: 'UTC' }).format(new Date(p.dayNumber * 86_400_000))
@@ -85,7 +86,11 @@ const shirts = computed(() =>
         </template>
         <span v-else class="mt-1 text-[13px] text-muted">{{ t('best_nodata') }}</span>
         <span class="mt-1 block h-[18px]">
-          <span v-if="p.offset === best" class="rounded-full bg-ok px-2.5 text-[11px] leading-[1.6] font-bold text-white">{{ t('best_top') }}</span>
+          <span
+            v-if="p.offset === best"
+            class="rounded-full px-2.5 text-[11px] leading-[1.6] font-bold text-white"
+            :class="p.analysis?.level === 'bad' ? 'bg-bad' : 'bg-ok'"
+          >{{ p.analysis?.level === 'bad' ? t('best_relative') : t('best_top') }}</span>
         </span>
       </li>
     </ul>

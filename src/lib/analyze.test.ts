@@ -36,6 +36,18 @@ describe('analyze', () => {
     expect(analyze(rows, true).reason).toBe('rain_mid')
   })
 
+  it('missing hours scale the drying score but keep the forecast rain risk', () => {
+    const rows = night(8, (i) => (i === 3 ? { pop: 80 } : {}))
+    const observed = analyze(rows, false)
+    const estimated = analyze(rows, false, 12)
+    expect(estimated.score).toBeCloseTo((observed.score * 12) / 8, 10)
+    expect(estimated.level).toBe('bad')
+    expect(estimated.rainPop).toBe(observed.rainPop)
+    expect(estimated.rainFrom).toBe(observed.rainFrom)
+    expect(estimated.rainTo).toBe(observed.rainTo)
+    expect(analyze(rows, false, 8)).toEqual(observed)
+  })
+
   it('wind and warmth raise the dryness score', () => {
     const slow = analyze(night(12, () => ({ wind: 0.5 })), false).score
     const fast = analyze(night(12, () => ({ wind: 4 })), false).score

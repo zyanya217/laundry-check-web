@@ -7,10 +7,8 @@ import { buildWindow } from './window'
  * forecast is reissued), and the one-week dataset has no rain probability past that, so the last ones are often unjudged.
  */
 export const WEEK_DAYS = 4
-/** A day is only judged when at least this share of its hours has forecast data. */
-const MIN_COVERAGE = 0.6
-
 export interface DayPick {
+  /** Start day relative to today; -1 is a window still running since yesterday. */
   offset: number
   /** Wall-clock day number (days since the epoch), used to print the date. */
   dayNumber: number
@@ -21,7 +19,7 @@ export interface DayPick {
 
 const levelRank: Record<Level, number> = { ok: 0, mid: 1, bad: 2 }
 
-/** Judges each of the next evenings with the same window the main verdict uses (start hour to collect hour). */
+/** Judges the window on each of the next days with the same window the main verdict uses (start hour to collect hour). */
 export function evaluateWeek(
   rows: HourlyRow[],
   nowIdx: number,
@@ -30,22 +28,22 @@ export function evaluateWeek(
   covered: boolean,
 ): DayPick[] {
   const picks: DayPick[] = []
-  for (let offset = 0; offset < WEEK_DAYS; offset++) {
-    const w = buildWindow(rows, nowIdx, startHour, collectHour, offset)
-    const expected = w.endIdx - w.startIdx + 1
-    const enough = w.rows.length >= 2 && w.rows.length >= expected * MIN_COVERAGE
+  for (let ahead = 0; ahead < WEEK_DAYS; ahead++) {
+    const w = buildWindow(rows, nowIdx, startHour, collectHour, ahead)
+    const has = w.rows.length > 0
     picks.push({
-      offset,
-      dayNumber: Math.floor(w.startIdx / 24),
-      analysis: enough ? analyze(w.rows, covered) : null,
-      maxPop: enough ? Math.max(...w.rows.map((r) => r.pop)) : 0,
+      offset: w.dayOffset,
+      dayNumber: w.startDay,
+      analysis: has ? analyze(w.rows, covered, w.expectedHours) : null,
+      maxPop: has ? Math.max(...w.rows.map((r) => r.pop)) : 0,
     })
   }
   return picks
 }
 
 /**
- * The offset of the best evening, or null when no evening is good enough to recommend.
+ * The offset of the best evening, or null when no evening has any data. When every evening is bad this is
+ * still the least bad one, shown as "relatively best".
  * Better verdict first, then the higher dryness score, then the earlier day.
  */
 export function bestOffset(picks: DayPick[]): number | null {
@@ -57,12 +55,10 @@ export function bestOffset(picks: DayPick[]): number | null {
       b.analysis.score - a.analysis.score ||
       a.offset - b.offset,
   )
-  return sorted[0].analysis.level === 'bad' ? null : sorted[0].offset
+  return sorted[0].offset
 }
 
-/** Drops the trailing days that could not be judged, so the list only has days with a forecast. */
+/** Only show evenings that can be compared. */
 export function judgedPicks(picks: DayPick[]): DayPick[] {
-  let last = picks.length - 1
-  while (last >= 0 && picks[last].analysis === null) last--
-  return picks.slice(0, last + 1)
+  return picks.filter((p) => p.analysis !== null)
 }

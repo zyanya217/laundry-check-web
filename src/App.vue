@@ -26,7 +26,9 @@ onBeforeUnmount(() => window.clearInterval(timer))
 const win = computed(() =>
   buildWindow(forecast.rows.value, taipeiNowIdx(new Date(tick.value)), settings.startHour, settings.collectHour),
 )
-const analysis = computed(() => (win.value.rows.length >= 2 ? analyze(win.value.rows, settings.covered) : null))
+const analysis = computed(() =>
+  win.value.rows.length > 0 ? analyze(win.value.rows, settings.covered, win.value.expectedHours) : null,
+)
 
 // The short-range forecast is more precise, so it wins wherever it overlaps the one-week forecast.
 const weekPicks = computed(() =>
@@ -41,24 +43,27 @@ const weekPicks = computed(() =>
 // Only days with a forecast are shown, so there are three or four equal columns and never an empty one.
 const shownPicks = computed(() => judgedPicks(weekPicks.value))
 const bestDay = computed(() => bestOffset(shownPicks.value))
-const hasWeek = computed(() => shownPicks.value.some((p) => p.offset > 0))
+const hasWeek = computed(() => shownPicks.value.length > 0)
 
 const loading = computed(() => forecast.status.value === 'loading')
 const startNote = computed(() => (win.value.startMoved ? t('from_note', { t: hh(wallHour(win.value.startIdx)) }) : null))
 const chartLabel = computed(() => {
   const rows = win.value.rows
-  if (rows.length < 2) return ''
+  if (rows.length === 0) return ''
   return t('chart_aria', {
-    a: hh(wallHour(rows[0].idx)),
-    b: hh(wallHour(rows[rows.length - 1].idx)),
+    a: hh(wallHour(win.value.startIdx)),
+    b: hh(wallHour(win.value.endIdx)),
     p: Math.round(Math.max(...rows.map((r) => r.pop))),
   })
 })
-// "Tonight 11/20 Fri": the date of the evening being judged. The day number counts wall-clock days, so formatting it in UTC prints the Taipei date.
+// "Today 11/20 Fri": the start day of the window being judged. The day number counts wall-clock days, so formatting it in UTC prints the Taipei date.
+const relativeKey = { [-1]: 'yesterday', 0: 'today', 1: 'tomorrow' } as const
 const dateLabel = computed(() => {
-  const d = new Date(Math.floor(win.value.startIdx / 24) * 86_400_000)
+  const w = win.value
+  const d = new Date(w.startDay * 86_400_000)
   const weekday = new Intl.DateTimeFormat(settings.lang === 'zh' ? 'zh-TW' : 'en', { weekday: 'short', timeZone: 'UTC' }).format(d)
-  return `${t('tonight')} ${d.getUTCMonth() + 1}/${d.getUTCDate()} ${weekday}`
+  const key = relativeKey[w.dayOffset as -1 | 0 | 1]
+  return `${key ? t(key) + ' ' : ''}${d.getUTCMonth() + 1}/${d.getUTCDate()} ${weekday}`
 })
 const updated = computed(() => (forecast.fetchedAt.value ? taipeiClock(forecast.fetchedAt.value) : ''))
 </script>
