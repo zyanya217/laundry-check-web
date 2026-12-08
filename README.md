@@ -64,8 +64,6 @@ npm run dev                    # 第一次會自動產生全台區域與座標�
 
 `CWA_API_KEY` 是在氣象署開放資料平臺申請的授權碼。`.env.local` 已列在 `.gitignore`,不要 commit。
 
-不想先接 API 看畫面:開 `http://localhost:5173/?demo=clear`、`?demo=rain`、`?demo=humid`。
-
 `npm run dev` 與 `npm run build` 開始前會檢查區域座標表,沒有座標且找得到 key 就自動產生一次;沒有 key 或連不上時只印一行提示,不會中斷。
 
 ## 部署到 Cloudflare Pages

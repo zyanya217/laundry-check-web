@@ -1,16 +1,10 @@
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import type { HourlyRow } from '../../server/cwa'
 import { fetchForecast, ForecastError } from '../lib/api'
-import { makeDemo, type DemoScene } from '../lib/demo'
 import { settings } from './useSettings'
 
 export type ForecastStatus = 'loading' | 'ready' | 'error'
 const STALE_MS = 15 * 60 * 1000
-
-function demoScene(): DemoScene | null {
-  const v = new URLSearchParams(location.search).get('demo')
-  return v === 'clear' || v === 'rain' || v === 'humid' ? v : null
-}
 
 export function useForecast() {
   const rows = ref<HourlyRow[]>([])
@@ -18,7 +12,6 @@ export function useForecast() {
   const status = ref<ForecastStatus>('loading')
   const errorCode = ref('')
   const fetchedAt = ref('')
-  const isDemo = ref(false)
   /** A forecast has arrived at least once, so there is something to show. */
   const loaded = ref(false)
   let controller: AbortController | null = null
@@ -28,15 +21,6 @@ export function useForecast() {
 
   async function load(): Promise<void> {
     controller?.abort()
-    const scene = demoScene()
-    if (scene) {
-      rows.value = makeDemo(scene)
-      weekRows.value = []
-      isDemo.value = true
-      loaded.value = true
-      status.value = 'ready'
-      return
-    }
     const mine = (controller = new AbortController())
     // Keep the forecast on screen while reloading the same district; for a different one start from nothing.
     const here = `${settings.county}|${settings.district}`
@@ -66,7 +50,7 @@ export function useForecast() {
   }
 
   const onVisible = () => {
-    if (document.visibilityState === 'visible' && status.value === 'ready' && !isDemo.value && Date.now() - loadedAt > STALE_MS) {
+    if (document.visibilityState === 'visible' && status.value === 'ready' && Date.now() - loadedAt > STALE_MS) {
       void load()
     }
   }
@@ -78,5 +62,5 @@ export function useForecast() {
     controller?.abort()
   })
 
-  return { rows, weekRows, status, errorCode, fetchedAt, isDemo, loaded, reload: load }
+  return { rows, weekRows, status, errorCode, fetchedAt, loaded, reload: load }
 }

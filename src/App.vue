@@ -161,7 +161,7 @@ const footerStatus = computed(() => {
     </div>
 
     <footer class="flex flex-wrap justify-between gap-x-3.5 gap-y-1 text-xs text-muted">
-      <span>{{ forecast.isDemo.value ? t('src_demo') : t('src_cwa') }}</span>
+      <span>{{ t('src_cwa') }}</span>
       <span>{{ footerStatus }}</span>
     </footer>
   </main>
