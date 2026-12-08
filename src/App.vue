@@ -38,21 +38,18 @@ function resetPreview(): void {
 // Changing a default in the settings sheet ends the preview.
 watch(() => [settings.startHour, settings.collectHour], resetPreview)
 
+// The short-range forecast is more precise, so it wins wherever it overlaps the one-week forecast. The verdict and the
+// best-days strip judge the same merged hours, so tonight's column always agrees with the verdict.
+const merged = computed(() => mergeRows(forecast.rows.value, forecast.weekRows.value))
 const win = computed(() =>
-  buildWindow(forecast.rows.value, taipeiNowIdx(new Date(tick.value)), startHour.value, collectHour.value),
+  buildWindow(merged.value, taipeiNowIdx(new Date(tick.value)), startHour.value, collectHour.value),
 )
 const analysis = computed(() =>
   win.value.rows.length > 0 ? analyze(win.value.rows, win.value.expectedHours) : null,
 )
 
-// The short-range forecast is more precise, so it wins wherever it overlaps the one-week forecast.
 const weekPicks = computed(() =>
-  evaluateWeek(
-    mergeRows(forecast.rows.value, forecast.weekRows.value),
-    taipeiNowIdx(new Date(tick.value)),
-    startHour.value,
-    collectHour.value,
-  ),
+  evaluateWeek(merged.value, taipeiNowIdx(new Date(tick.value)), startHour.value, collectHour.value),
 )
 // Only days with a forecast are shown, so there are three or four equal columns and never an empty one.
 const shownPicks = computed(() => judgedPicks(weekPicks.value))
