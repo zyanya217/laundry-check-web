@@ -8,14 +8,14 @@ import type { Lang, MsgKey } from '../i18n/messages'
 const props = defineProps<{ open: boolean }>()
 const emit = defineEmits<{ close: [] }>()
 
-const doneBtn = ref<HTMLButtonElement | null>(null)
+const closeBtn = ref<HTMLButtonElement | null>(null)
 
 watch(
   () => props.open,
   async (isOpen) => {
     if (!isOpen) return
     await nextTick()
-    doneBtn.value?.focus()
+    closeBtn.value?.focus()
   },
 )
 
@@ -49,8 +49,10 @@ const segGroup = 'flex rounded-full bg-surface-2 p-[3px]'
       <div class="mx-auto -mt-2 h-1 w-9 rounded-full bg-line" aria-hidden="true" />
       <div class="flex items-center justify-between">
         <h2 id="sheet-title" class="font-display text-[22px]">{{ t('settings') }}</h2>
-        <button ref="doneBtn" type="button" class="min-h-11 cursor-pointer rounded-full bg-accent px-[22px] font-bold text-bg" @click="emit('close')">
-          {{ t('done') }}
+        <button ref="closeBtn" type="button" class="-mr-2.5 grid size-11 cursor-pointer place-items-center" :aria-label="t('close')" @click="emit('close')">
+          <svg width="22" height="22" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+            <path d="M5 5l10 10M15 5L5 15" />
+          </svg>
         </button>
       </div>
 

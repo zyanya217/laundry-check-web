@@ -2,7 +2,7 @@ export type Lang = 'zh' | 'en'
 
 const zh = {
   settings: '設定',
-  done: '完成',
+  close: '關閉',
   loc: '地點',
   county: '縣市',
   district: '區域',
@@ -77,7 +77,7 @@ export type MsgKey = keyof typeof zh
 
 const en: Record<MsgKey, string> = {
   settings: 'Settings',
-  done: 'Done',
+  close: 'Close',
   loc: 'Location',
   county: 'County',
   district: 'District',
