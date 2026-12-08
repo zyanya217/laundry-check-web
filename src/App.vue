@@ -120,16 +120,11 @@ const updated = computed(() => (forecast.fetchedAt.value ? taipeiClock(forecast.
       </button>
     </section>
 
-    <div v-else-if="loading && !analysis" class="h-[190px] animate-pulse rounded-[22px] bg-surface-2" aria-hidden="true" />
-
-    <section v-else-if="!analysis" class="rounded-[22px] bg-mid-bg px-5 py-5 text-mid">
-      <h1 class="text-2xl leading-tight font-bold">{{ t('no_data') }}</h1>
-      <!-- The time pickers are gone with the verdict, so the way back has to stay. -->
-      <PreviewNotice v-if="previewing" @reset="resetPreview" />
-    </section>
+    <div v-else-if="!forecast.loaded.value" class="h-[190px] animate-pulse rounded-[22px] bg-surface-2" aria-hidden="true" />
 
     <div v-else class="flex flex-col gap-[18px] transition-opacity" :class="loading ? 'opacity-55' : ''">
       <VerdictCard
+        v-if="analysis"
         :analysis="analysis"
         :date-label="dateLabel"
         :collect-day="win.collectDay"
@@ -142,12 +137,20 @@ const updated = computed(() => (forecast.fetchedAt.value ? taipeiClock(forecast.
         @collect="(h) => (preview.collect = h)"
         @reset="resetPreview"
       />
+      <section v-else class="rounded-[22px] bg-mid-bg px-5 py-5 text-mid">
+        <h1 class="text-2xl leading-tight font-bold">{{ t('no_data') }}</h1>
+        <!-- The time pickers are gone with the verdict, so the way back has to stay. -->
+        <PreviewNotice v-if="previewing" @reset="resetPreview" />
+      </section>
+      <!-- Other days may still have a forecast when the chosen window has none. -->
       <template v-if="hasWeek">
         <hr class="border-line" />
         <BestDays :picks="shownPicks" :best="bestDay" />
       </template>
-      <hr class="border-line" />
-      <HourlyChart :window="win" :label="chartLabel" />
+      <template v-if="analysis">
+        <hr class="border-line" />
+        <HourlyChart :window="win" :label="chartLabel" />
+      </template>
     </div>
 
     <footer class="flex flex-wrap justify-between gap-x-3.5 gap-y-1 text-xs text-muted">

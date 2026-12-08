@@ -19,6 +19,8 @@ export function useForecast() {
   const errorCode = ref('')
   const fetchedAt = ref('')
   const isDemo = ref(false)
+  /** A forecast has arrived at least once, so there is something to show. */
+  const loaded = ref(false)
   let controller: AbortController | null = null
   let loadedAt = 0
 
@@ -29,6 +31,7 @@ export function useForecast() {
       rows.value = makeDemo(scene)
       weekRows.value = []
       isDemo.value = true
+      loaded.value = true
       status.value = 'ready'
       return
     }
@@ -41,6 +44,7 @@ export function useForecast() {
       weekRows.value = payload.weekRows ?? []
       fetchedAt.value = payload.fetchedAt
       loadedAt = Date.now()
+      loaded.value = true
       status.value = 'ready'
     } catch (e) {
       if ((e as Error).name === 'AbortError') return
@@ -62,5 +66,5 @@ export function useForecast() {
     controller?.abort()
   })
 
-  return { rows, weekRows, status, errorCode, fetchedAt, isDemo, reload: load }
+  return { rows, weekRows, status, errorCode, fetchedAt, isDemo, loaded, reload: load }
 }
