@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import BestDays from './components/BestDays.vue'
 import HourlyChart from './components/HourlyChart.vue'
+import LocationSheet from './components/LocationSheet.vue'
 import PreviewNotice from './components/PreviewNotice.vue'
 import SettingsSheet from './components/SettingsSheet.vue'
 import VerdictCard from './components/VerdictCard.vue'
@@ -17,6 +18,7 @@ import { buildWindow, mergeRows } from './lib/window'
 useTheme()
 const forecast = useForecast()
 const sheetOpen = ref(false)
+const locOpen = ref(false)
 
 // Re-evaluate the window once a minute so "now" does not go stale while the page stays open.
 const tick = ref(Date.now())
@@ -86,7 +88,8 @@ const updated = computed(() => (forecast.fetchedAt.value ? taipeiClock(forecast.
       <button
         type="button"
         class="inline-flex min-h-11 min-w-0 cursor-pointer items-center gap-1.5 rounded-full bg-surface-2 pr-3.5 pl-4 font-medium"
-        @click="sheetOpen = true"
+        :aria-label="`${t('aria_loc')}: ${settings.county} ${settings.district}`"
+        @click="locOpen = true"
       >
         <span class="truncate">{{ settings.county }} {{ settings.district }}</span>
         <svg class="flex-none" width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -156,5 +159,6 @@ const updated = computed(() => (forecast.fetchedAt.value ? taipeiClock(forecast.
     </footer>
   </main>
 
+  <LocationSheet :open="locOpen" @close="locOpen = false" />
   <SettingsSheet :open="sheetOpen" @close="sheetOpen = false" />
 </template>

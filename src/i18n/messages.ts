@@ -69,6 +69,7 @@ const zh = {
   err_hint: '請稍後再試，或檢查網路連線。',
   retry: '重新載入',
   aria_set: '設定',
+  aria_loc: '選擇地點',
 } as const
 
 export type MsgKey = keyof typeof zh
@@ -142,6 +143,7 @@ const en: Record<MsgKey, string> = {
   err_hint: 'Try again in a moment, or check your connection.',
   retry: 'Reload',
   aria_set: 'Settings',
+  aria_loc: 'Choose location',
 }
 
 export const messages: Record<Lang, Record<MsgKey, string>> = { zh, en }
