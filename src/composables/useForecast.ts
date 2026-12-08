@@ -23,6 +23,8 @@ export function useForecast() {
   const loaded = ref(false)
   let controller: AbortController | null = null
   let loadedAt = 0
+  /** County and district of the forecast in rows, so another district's forecast is never shown. */
+  let loadedFor = ''
 
   async function load(): Promise<void> {
     controller?.abort()
@@ -36,6 +38,15 @@ export function useForecast() {
       return
     }
     const mine = (controller = new AbortController())
+    // Keep the forecast on screen while reloading the same district; for a different one start from nothing.
+    const here = `${settings.county}|${settings.district}`
+    if (here !== loadedFor) {
+      rows.value = []
+      weekRows.value = []
+      fetchedAt.value = ''
+      loaded.value = false
+      loadedFor = ''
+    }
     status.value = 'loading'
     errorCode.value = ''
     try {
@@ -44,6 +55,7 @@ export function useForecast() {
       weekRows.value = payload.weekRows ?? []
       fetchedAt.value = payload.fetchedAt
       loadedAt = Date.now()
+      loadedFor = here
       loaded.value = true
       status.value = 'ready'
     } catch (e) {

@@ -77,6 +77,13 @@ const dateLabel = computed(() => {
   return `${key ? t(key) + ' ' : ''}${d.getUTCMonth() + 1}/${d.getUTCDate()} ${weekday}`
 })
 const updated = computed(() => (forecast.fetchedAt.value ? taipeiClock(forecast.fetchedAt.value) : ''))
+// The last fetch failed, so the forecast on screen is the one loaded before.
+const offline = computed(() => forecast.status.value === 'error' && forecast.loaded.value)
+const footerStatus = computed(() => {
+  if (loading.value) return t('loading')
+  if (!updated.value) return ''
+  return t(offline.value ? 'upd_offline' : 'upd', { t: updated.value })
+})
 </script>
 
 <template>
@@ -108,7 +115,7 @@ const updated = computed(() => (forecast.fetchedAt.value ? taipeiClock(forecast.
     </header>
 
     <section
-      v-if="forecast.status.value === 'error'"
+      v-if="forecast.status.value === 'error' && !forecast.loaded.value"
       class="flex flex-col items-start gap-2.5 rounded-[22px] bg-bad-bg px-5 py-5 text-bad"
       role="alert"
     >
@@ -155,7 +162,7 @@ const updated = computed(() => (forecast.fetchedAt.value ? taipeiClock(forecast.
 
     <footer class="flex flex-wrap justify-between gap-x-3.5 gap-y-1 text-xs text-muted">
       <span>{{ forecast.isDemo.value ? t('src_demo') : t('src_cwa') }}</span>
-      <span>{{ loading ? t('loading') : updated ? t('upd', { t: updated }) : '' }}</span>
+      <span>{{ footerStatus }}</span>
     </footer>
   </main>
 
